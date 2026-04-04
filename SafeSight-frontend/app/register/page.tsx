@@ -35,14 +35,54 @@ function RegisterMissingContent() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  e.preventDefault();
+  setIsSubmitting(true);
 
-    // Simulate submission
-    setTimeout(() => {
-      router.push('/match-results');
-    }, 2000);
-  };
+  try {
+    // Upload all images
+    const uploadedImages: string[] = [];
+
+    for (let img of images) {
+      const formDataImg = new FormData();
+      formDataImg.append("image", img);
+
+      const res = await fetch("http://localhost:5000/api/upload", {
+        method: "POST",
+        body: formDataImg,
+      });
+
+      const data = await res.json();
+      uploadedImages.push(data.url);
+    }
+
+    // Send to backend
+    const res = await fetch("http://localhost:5000/api/missing", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: formData.firstName + " " + formData.lastName,
+        age: Number(formData.age),
+        gender: formData.gender,
+        description: formData.description,
+        lastSeenLocation: formData.lastSeen,
+        lastSeenDate: formData.dateTime,
+        images: uploadedImages,
+      }),
+    });
+
+    if (!res.ok) throw new Error("Failed");
+
+    router.push("/dashboard");
+
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setIsSubmitting(false);
+  }
+}; 
+
 
   return (
     <div className="flex min-h-screen bg-background">

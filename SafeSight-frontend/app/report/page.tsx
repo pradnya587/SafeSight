@@ -30,15 +30,38 @@ function ReportFoundContent() {
     setImages(files);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsSubmitting(true);
 
-    // Simulate submission and AI processing
-    setTimeout(() => {
-      router.push('/match-results');
-    }, 2000);
-  };
+  try {
+    if (!images[0]) throw new Error("No image selected");
+
+    const formDataToSend = new FormData();
+    formDataToSend.append("image", images[0]);           // image file
+    formDataToSend.append("location", formData.location);
+    formDataToSend.append("dateTime", formData.dateTime);
+    formDataToSend.append("description", formData.description);
+
+    const res = await fetch("http://localhost:5000/api/found", {
+      method: "POST",
+      body: formDataToSend,  // ✅ send directly to /found, not /upload
+    });
+
+    if (!res.ok) throw new Error("Report submission failed");
+
+    const data = await res.json();
+    console.log("Found report saved:", data);
+    alert("Report submitted successfully!");
+    router.push("/dashboard");
+
+  } catch (err) {
+    console.error("Error submitting report:", err);
+    alert("Something went wrong. Check console for details.");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -137,21 +160,21 @@ function ReportFoundContent() {
                       Cancel
                     </Button>
                     <Button
-                      type="submit"
-                      disabled={isSubmitting || !formData.location || images.length === 0}
-                      className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Run AI Match <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </Button>
+  type="submit"
+  disabled={isSubmitting || !formData.location || images.length === 0}
+  className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-2"
+>
+  {isSubmitting ? (
+    <>
+      <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+      Processing report...
+    </>
+  ) : (
+    <>
+      Submit Report <ArrowRight className="w-4 h-4" />
+    </>
+  )}
+</Button>
                   </div>
                   <p className="text-xs text-muted-foreground mt-4 text-center">
                     Our AI will analyze the photo and search for matches in our database
