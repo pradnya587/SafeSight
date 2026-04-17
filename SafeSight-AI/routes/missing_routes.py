@@ -1,48 +1,54 @@
-from fastapi import APIRouter, UploadFile, File
-import shutil, os
-from datetime import datetime
-from cloudinary_config import cloudinary
-from utils.embeddings import compute_embeddings
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+import requests
+import tempfile
+import os
+from deepface import DeepFace
 
 router = APIRouter()
 
-MISSING_FOLDER = "missing_images"
-os.makedirs(MISSING_FOLDER, exist_ok=True)
+# 🔥 Input schema (from Node backend)
+class ImageInput(BaseModel):
+    image: str  # Cloudinary URL
 
-# Store missing person info
+
 @router.post("/")
-async def register_missing(
-    first_name: str,
-    last_name: str,
-    age: int,
-    gender: str,
-    last_seen: str,
-    date_time: str,
-    description: str = "",
-    file: UploadFile = File(...)
-):
-    # 1️⃣ Upload image to Cloudinary
-    res = cloudinary.uploader.upload(file.file, folder="missing_persons")
-    url = res["secure_url"]
+async def generate_embedding(data: ImageInput):
+    try:
+        print("Received image URL:", data.image)
 
-    # 2️⃣ Save locally for AI
-    file_path = os.path.join(MISSING_FOLDER, file.filename)
-    with open(file_path, "wb") as f:
-        shutil.copyfileobj(file.file, f)
+        # 1️⃣ Download image from URL
+        response = requests.get(data.image)
 
-    # 3️⃣ Recompute embeddings
-    compute_embeddings()
+        if response.status_code != 200:
+            raise HTTPException(status_code=400, detail="Failed to download image")
 
-    # 4️⃣ Save to DB (pseudo code / replace with MongoDB)
-    missing_person = {
-        "name": f"{first_name} {last_name}",
-        "age": age,
-        "gender": gender,
-        "description": description,
-        "last_seen_location": last_seen,
-        "last_seen_date": datetime.fromisoformat(date_time),
-        "images": [url]
-    }
-    # save missing_person to MongoDB here
+        # 2️⃣ Save temporarily
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as temp:
+            temp.write(response.content)
+            temp_path = temp.name
 
-    return {"message": "Missing person registered", "url": url}
+        print("Temp file saved at:", temp_path)
+
+        # 3️⃣ Generate embedding
+        embedding = DeepFace.represent(
+            img_path=temp_path,
+            model_name="Facenet",
+            enforce_detection=False
+        )[0]["embedding"]
+
+        print("Embedding generated, length:", len(embedding))
+
+        # 4️⃣ Cleanup
+        os.remove(temp_path)
+
+        # 5️⃣ Return ONLY embedding
+        return {
+            "embedding": embedding
+        }
+
+    except Exception as e:
+        print("AI ERROR:", str(e))
+        return {
+            "embedding": []
+        }

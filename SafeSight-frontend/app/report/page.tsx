@@ -37,27 +37,51 @@ const handleSubmit = async (e: React.FormEvent) => {
   try {
     if (!images[0]) throw new Error("No image selected");
 
-    const formDataToSend = new FormData();
-    formDataToSend.append("image", images[0]);           // image file
-    formDataToSend.append("location", formData.location);
-    formDataToSend.append("dateTime", formData.dateTime);
-    formDataToSend.append("description", formData.description);
+    // 🔥 STEP 1: Upload image to backend (Cloudinary)
+    const uploadData = new FormData();
+    uploadData.append("image", images[0]);
 
-    const res = await fetch("http://localhost:5000/api/found", {
+    const uploadRes = await fetch("http://localhost:5000/api/upload", {
       method: "POST",
-      body: formDataToSend,  // ✅ send directly to /found, not /upload
+      body: uploadData,
     });
 
-    if (!res.ok) throw new Error("Report submission failed");
+    const uploadResult = await uploadRes.json();
+
+    console.log("UPLOAD RESULT:", uploadResult); // ✅ ADD THIS
+
+
+    const imageUrl = uploadResult.imageUrl || uploadResult.url;
+    if (!imageUrl) {
+  throw new Error("Image URL not received from upload API");
+}
+
+    
+    // 🔥 STEP 2: Send URL to matching API
+    const res = await fetch("http://localhost:5000/api/found", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+  image: imageUrl,
+  location: formData.location,
+  dateTime: formData.dateTime, // ✅ ADD THIS
+  description: formData.description,
+}),
+    });
 
     const data = await res.json();
-    console.log("Found report saved:", data);
-    alert("Report submitted successfully!");
-    router.push("/dashboard");
+
+    console.log("MATCH RESULTS:", data);
+
+    alert("AI Match Completed!");
+
+    router.push("/match-results"); // later pass data
 
   } catch (err) {
-    console.error("Error submitting report:", err);
-    alert("Something went wrong. Check console for details.");
+    console.error("Error:", err);
+    alert("Something went wrong");
   } finally {
     setIsSubmitting(false);
   }

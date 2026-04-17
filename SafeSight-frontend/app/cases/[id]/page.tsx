@@ -16,7 +16,7 @@ import {
   Mail,
   AlertCircle,
   Share2,
-  Print,
+ Printer,
 } from 'lucide-react';
 
 function CaseDetailsContent() {
