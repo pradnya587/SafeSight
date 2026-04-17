@@ -69,10 +69,17 @@ async def report_found(data: FoundInput):
 
         matches = []
 
+        # ✅ NEW: avoid duplicate processing
+        seen = set()
+
         # ===============================
         # 5️⃣ Compare embeddings
         # ===============================
         for person in missing_people:
+            if person.get("_id") in seen:
+                continue
+            seen.add(person.get("_id"))
+
             if "embedding" not in person or len(person["embedding"]) == 0:
                 continue
 
@@ -80,22 +87,26 @@ async def report_found(data: FoundInput):
 
             print(f"🔍 Comparing with {person['name']} → {sim}")
 
-            if sim > 0.4:
+            # 🔥 UPDATED THRESHOLD
+            if sim > 0.65:
                 print(f"✅ MATCH FOUND: {person['name']} ({sim})")
 
-                matches.append({
+            matches.append({
                     "name": person["name"],
+                    "age": person.get("age", 0),  # ✅ ADD THIS
                     "similarity": round(float(sim), 2),
                     "image": person.get("image_url") or (
-                        person.get("images")[0] if person.get("images") else None
+                     person.get("images")[0] if person.get("images") else None
                     ),
-                    "lastSeen": person.get("last_seen_location") or person.get("lastSeenLocation")
-                })
-
+                     "lastSeen": person.get("last_seen_location") or person.get("lastSeenLocation")
+            })
         # ===============================
         # 6️⃣ Sort matches
         # ===============================
         matches = sorted(matches, key=lambda x: x["similarity"], reverse=True)
+
+        # ✅ NEW: limit top 3 results
+        matches = matches[:3]
 
         print("🏁 Final Matches:", matches)
 
@@ -116,7 +127,8 @@ async def report_found(data: FoundInput):
             "dateTime": parsed_date,
             "description": data.description,
             "embedding": embedding,
-            "matches": matches
+            "matches": matches,
+            "status": "matched" if matches else "unmatched"  # ✅ NEW
         }
 
         found_collection.insert_one(found_doc)

@@ -77,7 +77,11 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     alert("AI Match Completed!");
 
-    router.push("/match-results"); // later pass data
+    router.push(
+  `/match-results?matches=${encodeURIComponent(
+    JSON.stringify(data.matches)
+  )}`
+);
 
   } catch (err) {
     console.error("Error:", err);

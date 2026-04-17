@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 
 interface MatchCardProps {
@@ -5,14 +7,20 @@ interface MatchCardProps {
   image: string;
   name: string;
   age: number;
+  gender?: string; // ✅ ADD
   confidence: number;
   location?: string;
 }
 
-export function MatchCard({ id, image, name, age, confidence, location }: MatchCardProps) {
+export function MatchCard({ id, image, name, age, gender,confidence, location }: MatchCardProps) {
   return (
-    <Link href={`/cases/${id}`}>
+    <Link
+  href={`/cases/${id}?data=${encodeURIComponent(
+    JSON.stringify({ id, name, age, gender, image, confidence, location })
+  )}`}
+>
       <div className="bg-card rounded-xl overflow-hidden border border-border hover:border-primary hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+        
         <div className="relative w-full h-48 bg-secondary overflow-hidden">
           <img
             src={image}
@@ -26,13 +34,16 @@ export function MatchCard({ id, image, name, age, confidence, location }: MatchC
           <h3 className="font-semibold text-foreground text-lg truncate">{name}</h3>
           <p className="text-muted-foreground text-sm">{age} years old</p>
 
-          {location && <p className="text-muted-foreground text-sm mt-2">{location}</p>}
+          {location && (
+            <p className="text-muted-foreground text-sm mt-2">{location}</p>
+          )}
 
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-foreground">Match Confidence</span>
               <span className="text-sm font-bold text-accent">{confidence}%</span>
             </div>
+
             <div className="w-full bg-secondary rounded-full h-2">
               <div
                 className="bg-gradient-to-r from-accent to-primary h-2 rounded-full transition-all duration-500"
@@ -41,9 +52,10 @@ export function MatchCard({ id, image, name, age, confidence, location }: MatchC
             </div>
           </div>
 
-          <button className="w-full mt-4 bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2 rounded-lg transition-colors">
+          {/* ✅ Button kept for UI ONLY (no router.push) */}
+          <div className="w-full bg-primary text-white py-2 rounded-lg mt-3 text-center">
             View Details
-          </button>
+          </div>
         </div>
       </div>
     </Link>

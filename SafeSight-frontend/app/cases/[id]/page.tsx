@@ -17,60 +17,66 @@ import {
   AlertCircle,
   Share2,
  Printer,
+ 
 } from 'lucide-react';
+
+import { useSearchParams } from "next/navigation";
 
 function CaseDetailsContent() {
   const router = useRouter();
   const params = useParams();
-  const caseId = params.id;
+const searchParams = useSearchParams();
 
-  // Mock data - in a real app, fetch based on caseId
-  const caseData = {
-    id: caseId,
-    name: 'John Smith',
-    age: 42,
-    gender: 'Male',
-    status: 'active',
-    image: '/placeholder.svg?height=400&width=300',
-    lastSeen: {
-      location: 'Downtown Area, Main Street',
-      date: '2024-02-01T14:30:00',
-      description: 'Last seen near the fountain in downtown area',
-    },
-    description:
-      'John is a 42-year-old male, approximately 6 feet tall with brown hair and blue eyes. He has a distinctive scar on his left cheek and typically wears glasses.',
-    contactPerson: {
-      name: 'Mary Smith (Sister)',
-      phone: '+1 (555) 123-4567',
-      email: 'mary.smith@email.com',
-    },
-    timeline: [
-      {
-        date: '2024-02-01',
-        type: 'missing',
-        title: 'Person reported missing',
-        description: 'John Smith reported missing by family members',
+const caseId = params.id;
+
+const dataParam = searchParams.get("data");
+
+const rawData = dataParam ? JSON.parse(dataParam) : null;
+
+const caseData = rawData
+  ? {
+      id: rawData.id,
+      name: rawData.name,
+      age: rawData.age || "N/A",
+      gender: rawData.gender || "Unknown",
+      status: "active",
+      image: rawData.image,
+
+      lastSeen: {
+        location: rawData.location || "Unknown",
+        date: new Date().toISOString(),
+        description: "Reported via AI match",
       },
-      {
-        date: '2024-02-02',
-        type: 'sighting',
-        title: 'Sighting reported',
-        description: 'Possible sighting at Central Station around 10 AM',
+
+      description: "No additional description available.",
+
+      contactPerson: {
+        name: "Not Available",
+        phone: "N/A",
+        email: "N/A",
       },
-      {
-        date: '2024-02-03',
-        type: 'match',
-        title: 'AI match found',
-        description: 'High confidence facial recognition match (94%)',
-      },
-      {
-        date: '2024-02-04',
-        type: 'update',
-        title: 'Case update',
-        description: 'Authorities investigating leads in downtown area',
-      },
-    ],
-  };
+
+      timeline: [
+        {
+          date: new Date().toISOString(),
+          type: "match",
+          title: "AI Match Found",
+          description: `Match confidence: ${rawData.confidence}%`,
+        },
+      ],
+    }
+  : null;
+
+// ✅ ADD THIS BLOCK RIGHT AFTER
+if (!caseData) {
+  return (
+    <div className="flex items-center justify-center min-h-screen text-foreground">
+      <p>No case data found. Please go back and try again.</p>
+    </div>
+  );
+}
+   
+   
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -167,7 +173,7 @@ function CaseDetailsContent() {
                     Share
                   </button>
                   <button className="flex-1 border border-border hover:bg-secondary text-foreground py-2 rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2">
-                    <Print className="w-4 h-4" />
+                    <Printer className="w-4 h-4" />
                     Print
                   </button>
                 </div>

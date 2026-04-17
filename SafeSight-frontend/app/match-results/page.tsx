@@ -7,36 +7,37 @@ import Sidebar from '@/components/sidebar';
 import { MatchCard } from '@/components/match-card';
 import { ProtectedRoute } from '@/components/protected-route';
 import { AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { useSearchParams } from "next/navigation";
+
+interface Match {
+  id: string;
+  name: string;
+  age: number;
+  image: string;
+  gender?: string; // ✅ ADD
+  confidence: number;
+  location?: string;
+}
 
 function MatchResultsContent() {
   const router = useRouter();
 
-  const matches = [
-    {
-      id: '1',
-      name: 'John Smith',
-      age: 42,
-      image: '/placeholder.svg?height=200&width=200',
-      confidence: 94,
-      location: 'Downtown Area',
-    },
-    {
-      id: '2',
-      name: 'Sarah Johnson',
-      age: 28,
-      image: '/placeholder.svg?height=200&width=200',
-      confidence: 87,
-      location: 'Central Station',
-    },
-    {
-      id: '3',
-      name: 'Michael Chen',
-      age: 35,
-      image: '/placeholder.svg?height=200&width=200',
-      confidence: 76,
-      location: 'City Park',
-    },
-  ];
+  const searchParams = useSearchParams();
+
+const matchesData = searchParams.get("matches");
+
+const matchesRaw = matchesData ? JSON.parse(matchesData) : [];
+
+// 🔥 Convert backend → frontend format
+const matches: Match[] = matchesRaw.map((m: any, index: number) => ({
+  id: index.toString(),
+  name: m.name,
+  age: m.age || 0,   // ✅ FIXED
+  image: m.image,
+   gender: m.gender || "Unknown", // ✅ ADD THIS
+  confidence: Math.round((m.similarity || 0) * 100),
+  location: m.lastSeen,
+}));
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -65,7 +66,7 @@ function MatchResultsContent() {
                 <div>
                   <h1 className="text-3xl font-bold text-foreground">AI Match Results</h1>
                   <p className="text-muted-foreground mt-1">
-                    Found {matches.length} potential matches based on facial recognition
+                   Found {matches.length} potential matches
                   </p>
                 </div>
               </div>
@@ -107,9 +108,15 @@ function MatchResultsContent() {
             <div className="mb-12">
               <h2 className="text-xl font-semibold text-foreground mb-6">Top Matches</h2>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {matches.map((match) => (
-                  <MatchCard key={match.id} {...match} />
-                ))}
+               {matches.length > 0 ? (
+  matches.map((match: Match) => (
+    <MatchCard key={match.id} {...match} />
+  ))
+) : (
+  <p className="text-muted-foreground">
+    No matches found. Try another image.
+  </p>
+)}
               </div>
             </div>
 
